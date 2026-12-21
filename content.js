@@ -1,5 +1,7 @@
 const CONTAINER_ID = "continue-chess-actions";
+const CONTINUE_ROW_CLASS = "cc-continue-row";
 const CONTINUE_BTN_ID = "continue-chess-maia-btn";
+const STOCKFISH_BTN_ID = "continue-chess-stockfish-btn";
 const ANALYSE_BTN_ID = "continue-chess-analyse-btn";
 
 const SUPPORTED_PATH_RE = /^\/(game|play|live|analysis)\b/;
@@ -270,9 +272,9 @@ function syncModal() {
   const isResignation = detectResignation(modal);
 
   if (existing) {
-    // Modal content may render incrementally; add the Maia button if resignation text appeared later
-    if (isResignation && !existing.querySelector(`#${CONTINUE_BTN_ID}`)) {
-      existing.prepend(createContinueButton());
+    // Modal content may render incrementally; add the Continue row if resignation text appeared later
+    if (isResignation && !existing.querySelector(`.${CONTINUE_ROW_CLASS}`)) {
+      existing.prepend(createContinueRow());
     }
     placeContainer(existing, placement);
     return;
@@ -282,11 +284,19 @@ function syncModal() {
   container.id = CONTAINER_ID;
 
   if (isResignation) {
-    container.appendChild(createContinueButton());
+    container.appendChild(createContinueRow());
   }
 
-  container.appendChild(createAnalyseButton());
+  container.appendChild(createAnalyseButton(modal));
   placeContainer(container, placement);
+}
+
+function createContinueRow() {
+  const row = document.createElement("div");
+  row.className = CONTINUE_ROW_CLASS;
+  row.appendChild(createContinueButton());
+  row.appendChild(createStockfishButton());
+  return row;
 }
 
 function createContinueButton() {
@@ -297,7 +307,7 @@ function createContinueButton() {
   continueBtn.id = CONTINUE_BTN_ID;
   continueBtn.type = "button";
   continueBtn.className = "cc-btn cc-btn-primary";
-  continueBtn.textContent = `Continue vs. ${maiaBot}`;
+  continueBtn.textContent = `vs. ${maiaBot}`;
   continueBtn.title = `Continue vs. ${maiaBot} on Lichess`;
 
   continueBtn.addEventListener("click", () => {
@@ -324,7 +334,39 @@ function createContinueButton() {
   return continueBtn;
 }
 
-function createAnalyseButton() {
+function createStockfishButton() {
+  const sfBtn = document.createElement("button");
+  sfBtn.id = STOCKFISH_BTN_ID;
+  sfBtn.type = "button";
+  sfBtn.className = "cc-btn cc-btn-stockfish";
+  sfBtn.textContent = "vs. Stockfish";
+  sfBtn.title = "Continue vs. Stockfish on Lichess (choose level 1–8)";
+
+  sfBtn.addEventListener("click", () => {
+    const game = buildChessGameFromDOM();
+    if (!game) {
+      alert("Continue Chess: Could not read moves from this game.");
+      return;
+    }
+
+    const fen = encodeURIComponent(game.fen());
+    const color = getPlayerColor();
+    const url = `https://lichess.org/?fen=${fen}&color=${color}#ai`;
+
+    chrome.runtime.sendMessage({ type: "OPEN_TAB", url }, () => {
+      if (chrome.runtime.lastError) {
+        console.error(
+          "[Continue Chess] Failed to open Lichess Stockfish tab:",
+          chrome.runtime.lastError.message
+        );
+      }
+    });
+  });
+
+  return sfBtn;
+}
+
+function createAnalyseButton(modal) {
   const analyseBtn = document.createElement("button");
   analyseBtn.id = ANALYSE_BTN_ID;
   analyseBtn.type = "button";
@@ -339,11 +381,18 @@ function createAnalyseButton() {
       return;
     }
 
+    const color = getPlayerColor();
+    applyPgnHeaders(game, modal, color);
+
     analyseBtn.disabled = true;
     analyseBtn.textContent = "Importing...";
 
     chrome.runtime.sendMessage(
-      { type: "ANALYSE_ON_LICHESS", pgn: game.pgn() },
+      {
+        type: "ANALYSE_ON_LICHESS",
+        pgn: game.pgn({ newline: "\n" }),
+        color
+      },
       (res) => {
         analyseBtn.disabled = false;
         analyseBtn.textContent = "Analyse on Lichess";
@@ -469,14 +518,117 @@ function getPlayerColor() {
   return "white";
 }
 
-function getPlayerRating() {
-  const bottomPlayer = document.querySelector(
-    '#board-layout-player-bottom [data-cy="user-tagline-rating"], #board-layout-player-bottom .user-tagline-rating, #board-layout-player-bottom [class*="rating"]'
-  );
-  if (!bottomPlayer) return 1400;
+function sanitizePgnValue(value) {
+  return String(value || "")
+    .replace(/[\r\n"]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
 
-  const match = (bottomPlayer.textContent || "").match(/\d+/);
-  return match ? parseInt(match[0], 10) : 1400;
+function getPlayerInfo(barSelector) {
+  const bar = document.querySelector(barSelector);
+  if (!bar) return { username: "", rating: "" };
+
+  const usernameSelectors = [
+    '[data-cy="user-tagline-username"]',
+    '[data-test-element="user-tagline-username"]',
+    ".user-tagline-username",
+    "a.cc-user-username-component",
+    ".cc-user-username-component",
+    '[class*="user-username"]'
+  ];
+
+  let username = "";
+  for (const sel of usernameSelectors) {
+    const el = bar.querySelector(sel);
+    if (el) {
+      const cleaned = sanitizePgnValue(el.textContent);
+      if (cleaned) {
+        username = cleaned;
+        break;
+      }
+    }
+  }
+
+  const ratingSelectors = [
+    '[data-cy="user-tagline-rating"]',
+    '[data-test-element="user-tagline-rating"]',
+    ".user-tagline-rating",
+    '[class*="rating"]'
+  ];
+
+  let rating = "";
+  for (const sel of ratingSelectors) {
+    const el = bar.querySelector(sel);
+    if (el) {
+      const match = (el.textContent || "").match(/\d+/);
+      if (match) {
+        rating = match[0];
+        break;
+      }
+    }
+  }
+
+  return { username, rating };
+}
+
+function detectGameResult(modal, playerColor) {
+  if (!modal) return "*";
+
+  const headerParts = [];
+  for (const selector of HEADER_SELECTORS) {
+    modal.querySelectorAll(selector).forEach((el) => {
+      headerParts.push(el.textContent || "");
+    });
+  }
+  const text = (headerParts.join(" ") || modal.innerText || "").toLowerCase();
+
+  if (/\bwhite\s+won\b/.test(text)) return "1-0";
+  if (/\bblack\s+won\b/.test(text)) return "0-1";
+  if (/\byou\s+won\b/.test(text)) return playerColor === "black" ? "0-1" : "1-0";
+  if (/\byou\s+lost\b/.test(text)) return playerColor === "black" ? "1-0" : "0-1";
+  if (/\b(draw|stalemate|repetition|insufficient material|by agreement|50-move)\b/.test(text)) {
+    return "1/2-1/2";
+  }
+  return "*";
+}
+
+function applyPgnHeaders(game, modal, playerColor) {
+  const bottomPlayer = getPlayerInfo("#board-layout-player-bottom");
+  const topPlayer = getPlayerInfo("#board-layout-player-top");
+
+  const white = playerColor === "black" ? topPlayer : bottomPlayer;
+  const black = playerColor === "black" ? bottomPlayer : topPlayer;
+
+  const now = new Date();
+  const dateStr = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, "0"),
+    String(now.getDate()).padStart(2, "0")
+  ].join(".");
+
+  const site = /^\/game\//.test(window.location.pathname)
+    ? sanitizePgnValue(window.location.href.split("?")[0])
+    : "https://www.chess.com";
+
+  const headers = [
+    "Event", "Chess.com Game",
+    "Site", site,
+    "Date", dateStr,
+    "Result", detectGameResult(modal, playerColor)
+  ];
+
+  if (white.username) headers.push("White", white.username);
+  if (black.username) headers.push("Black", black.username);
+  if (white.rating) headers.push("WhiteElo", white.rating);
+  if (black.rating) headers.push("BlackElo", black.rating);
+
+  game.header(...headers);
+}
+
+function getPlayerRating() {
+  const { rating } = getPlayerInfo("#board-layout-player-bottom");
+  return rating ? parseInt(rating, 10) : 1400;
 }
 
 function pickMaiaBot(rating) {

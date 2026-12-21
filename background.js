@@ -27,7 +27,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     importToLichess(message.pgn)
       .then((url) => {
-        chrome.tabs.create({ url });
+        const cleanUrl = url.replace(/\/+$/, "");
+        const finalUrl =
+          message.color === "black" && !cleanUrl.endsWith("/black")
+            ? `${cleanUrl}/black`
+            : cleanUrl;
+        chrome.tabs.create({ url: finalUrl });
         sendResponse({ ok: true });
       })
       .catch((err) => {
