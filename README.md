@@ -5,7 +5,7 @@
 <h1 align="center">Continue Chess</h1>
 
 <p align="center">
-  A free and open-source extension to continue, analyse, and play out games. Just continue playing on.
+  A free and open-source extension to continue, analyse, and play out games. Pissed because opponents resign because you are too good? Want to still play on and practice your endgame. Just continue playing on with this extension.
 </p>
 
 ---
