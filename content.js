@@ -26,7 +26,8 @@ const FALLBACK_MODAL_SELECTORS = [
 const GAME_OVER_TEXT_RE =
   /\b(game over|won|lost|draw|checkmate|resign(?:ed|ation)?|stalemate|timeout|time out|abandoned|repetition|insufficient material|by agreement|50-move)\b/i;
 
-const RESIGNATION_TEXT_RE = /\bresign(?:ed|ation)?\b/i;
+const CONTINUABLE_TEXT_RE =
+  /\b(?:resign(?:ed|ation)?|abandon(?:ed|ment)?|time\s*out|timed\s*out|(?:won|lost)\s+on\s+time|out\s+of\s+time)\b/i;
 
 const RESULT_OR_NUMBER_RE = /^(?:\d+\.+|1-0|0-1|1\/2-1\/2|\*)$/;
 
@@ -143,23 +144,23 @@ function findGameOverModal() {
   return null;
 }
 
-function detectResignation(modal) {
+function detectContinuableEnding(modal) {
   for (const selector of HEADER_SELECTORS) {
     const el = modal.querySelector(selector);
-    if (el && RESIGNATION_TEXT_RE.test(el.textContent || "")) {
+    if (el && CONTINUABLE_TEXT_RE.test(el.textContent || "")) {
       return true;
     }
   }
 
-  // Fallback: inspect modal text while ignoring player usernames and our own injected container
+  // Fallback: inspect modal text while ignoring usernames, coach bubbles, and our own container
   const clone = modal.cloneNode(true);
   clone
     .querySelectorAll(
-      `#${CONTAINER_ID}, .user-tagline-component, .user-username-component, [data-test-element="user-tagline-username"]`
+      `#${CONTAINER_ID}, .user-tagline-component, .user-username-component, [data-test-element="user-tagline-username"], [class*="coach"], [class*="bubble"], [class*="speech"]`
     )
     .forEach((node) => node.remove());
 
-  return RESIGNATION_TEXT_RE.test(clone.textContent || "");
+  return CONTINUABLE_TEXT_RE.test(clone.textContent || "");
 }
 
 function findPlacement(modal) {
@@ -269,11 +270,11 @@ function syncModal() {
   const placement = findPlacement(modal);
   if (!placement) return;
 
-  const isResignation = detectResignation(modal);
+  const isContinuable = detectContinuableEnding(modal);
 
   if (existing) {
-    // Modal content may render incrementally; add the Continue row if resignation text appeared later
-    if (isResignation && !existing.querySelector(`.${CONTINUE_ROW_CLASS}`)) {
+    // Modal content may render incrementally; add the Continue row if ending text appeared later
+    if (isContinuable && !existing.querySelector(`.${CONTINUE_ROW_CLASS}`)) {
       existing.prepend(createContinueRow());
     }
     placeContainer(existing, placement);
@@ -283,7 +284,7 @@ function syncModal() {
   const container = document.createElement("div");
   container.id = CONTAINER_ID;
 
-  if (isResignation) {
+  if (isContinuable) {
     container.appendChild(createContinueRow());
   }
 
