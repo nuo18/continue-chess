@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Continue Chess",
+  "version": "1.0.0",
+  "description": "Continue resigned Chess.com games against Maia AI on Lichess, or analyse any finished game.",
+  "host_permissions": ["https://lichess.org/*"],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.chess.com/*"
+      ],
+      "js": ["libs/chess.js", "content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}

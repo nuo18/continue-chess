@@ -1,0 +1,61 @@
+#continue-chess-actions {
+  box-sizing: border-box;
+  position: relative;
+  z-index: 10;
+  grid-column: 1 / -1;
+  align-self: stretch;
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  gap: 8px;
+  margin: 8px 0 10px;
+  width: auto;
+  visibility: visible;
+}
+
+.cc-btn {
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  opacity: 1;
+  visibility: visible;
+  transition: filter 0.15s ease, transform 0.08s ease;
+}
+
+.cc-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.cc-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.cc-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.cc-btn-primary {
+  background-color: #81b64c;
+  color: #ffffff;
+  box-shadow: 0 3px 0 0 #45753c;
+}
+
+.cc-btn-secondary {
+  background-color: #3d3b38;
+  color: #e5e5e5;
+  box-shadow: 0 3px 0 0 #262421;
+}
