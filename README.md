@@ -27,7 +27,7 @@
 
 Since this extension is distributed directly from GitHub, you can install it manually in **Chrome**, **Brave**, or other Chromium-based browsers:
 
-1. Download the latest `.zip` from the **Releases** page (or click **Code → Download ZIP**).
+1. Click **Code → Download ZIP**.
 2. Unzip the downloaded file to a folder you plan to keep.
 3. Open your browser's extensions page:
    - Chrome: `chrome://extensions`
