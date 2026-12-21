@@ -12,18 +12,16 @@
 
 ## Features
 
-- **Continue vs. Maia on Lichess:** On resigned Chess.com games, jump straight into the exact position against a human-like Maia bot matched to your rating (`maia1`, `maia5`, or `maia9`).
-- **Continue vs. Stockfish on Lichess:** Open the exact position in Lichess's *Play with the computer* menu with your color pre-selected so you can choose Stockfish level 1–8 and time control.
-- **One-click Analyse on Lichess:** Imports any finished game (resignation, checkmate, timeout, or draw) to Lichess for free computer analysis.
-- **Full game metadata & auto orientation:** Includes player usernames, ratings, date, site, and game result in the PGN, and flips the Lichess board to your side when you played Black.
-- **Clean Chess.com popup integration:** Adds the buttons directly below Chess.com's **Game Review** button on the game-over popup without cluttering the board.
-- **Privacy-friendly:** No account, tracking, or API key required — your game PGN is only sent to Lichess when you click **Analyse on Lichess**.
+- Continue game vs. Maia bot
+- Continue game vs. Stockfish
+- Analyse game on Lichess
+- No login, no signup and no data collected.
 
 ## Possible Future Features
 
-- [ ] <!-- Add planned feature -->
-- [ ] <!-- Add planned feature -->
-- [ ] <!-- Add planned feature -->
+- Make puzzles out of game
+- Add game to lichess study
+- Find mistakes and make puzzles automatically
 
 ## How to Install
 
