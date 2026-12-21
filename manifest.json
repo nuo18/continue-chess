@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Continue Chess",
   "version": "1.0.0",
-  "description": "Continue resigned Chess.com games against Maia AI on Lichess, or analyse any finished game.",
+  "description": "A free and open-source extension to continue, analyse, and play out games. Just continue playing on.",
   "host_permissions": ["https://lichess.org/*"],
   "icons": {
     "16": "icons/icon16.png",
