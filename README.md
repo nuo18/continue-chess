@@ -44,3 +44,4 @@ Unpacked extensions don't auto-update. To update, download the newest release, r
 
 - Licensed under the [MIT License](LICENSE).
 - Uses [chess.js](libs/chess.js) (BSD-2-Clause License, © Jeff Hlywa).
+- Demo: [Youtube Video](https://www.youtube.com/watch?v=BeJwIAUQkSU)
